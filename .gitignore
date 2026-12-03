@@ -1,0 +1,10 @@
+# IDEA
+.idea/
+*.iml
+# Maven编译产物
+target/
+# 日志
+*.log
+# 系统文件
+.DS_Store
+Thumbs.db
