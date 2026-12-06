@@ -1,128 +1,87 @@
 package com.example.demo.controller;
 
-import org.springframework.http.HttpStatus;
+import com.example.demo.entity.Student;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
+import java.io.IOException;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.Map;
 
-/**
- * 学生管理接口（内存存储，重启后数据重置）
- */
 @RestController
-@RequestMapping("/api/students")
 public class StudentController {
 
-    private final List<Student> students = new CopyOnWriteArrayList<>();
-    private final AtomicLong nextId = new AtomicLong(0);
+    private final JdbcTemplate jdbcTemplate;
 
-    public StudentController() {
-        create(new Student(null, "张三", 18, 92.5));
-        create(new Student(null, "李四", 19, 85.0));
+    public StudentController(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
 
-    @GetMapping
-    public List<Student> list() {
-        return students;
+    /* ============ 旧页面（Servlet 时代的地址，保留兼容） ============ */
+
+    @GetMapping("/students")
+    public List<Map<String, Object>> listLegacy(@RequestParam(required = false) String name) {
+        if (name == null || name.isEmpty()) {
+            return jdbcTemplate.queryForList("select id, name, age, score from student order by id");
+        }
+        return jdbcTemplate.queryForList(
+                "select id, name, age, score from student where name like ? order by id", "%" + name + "%");
     }
 
-    @PostMapping
-    public Student create(@RequestBody Student student) {
-        validate(student);
-        student.setId(nextId.incrementAndGet());
-        students.add(student);
-        return student;
+    @PostMapping("/students/add")
+    public void addLegacy(@RequestParam String name, @RequestParam String age, @RequestParam String score,
+                          HttpServletResponse resp) throws IOException {
+        jdbcTemplate.update("insert into student(name, age, score) values (?, ?, ?)",
+                name, Integer.parseInt(age), Double.parseDouble(score));
+        resp.sendRedirect("/students");
     }
 
-    @PutMapping("/{id}")
-    public Student update(@PathVariable Long id, @RequestBody Student student) {
-        Student existing = find(id);
-        validate(student);
-        student.setId(id);
-        students.set(students.indexOf(existing), student);
-        return student;
+    /* ============ REST API（前端 index.html 用这套） ============ */
+
+    @GetMapping("/api/students")
+    public List<Map<String, Object>> list(@RequestParam(required = false) String name) {
+        if (name == null || name.isEmpty()) {
+            return jdbcTemplate.queryForList("select id, name, age, score from student order by id");
+        }
+        return jdbcTemplate.queryForList(
+                "select id, name, age, score from student where name like ? order by id", "%" + name + "%");
     }
 
-    @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
-        students.remove(find(id));
+    @GetMapping("/api/students/{id}")
+    public Object getOne(@PathVariable int id) {
+        List<Map<String, Object>> list = jdbcTemplate.queryForList(
+                "select id, name, age, score from student where id = ?", id);
+        if (list.isEmpty()) {
+            return Map.of("error", "没有这个学生");
+        }
+        return list.get(0);
     }
 
-    private Student find(Long id) {
-        return students.stream()
-                .filter(s -> s.getId().equals(id))
-                .findFirst()
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "学生不存在"));
+    @PostMapping("/api/students")
+    public Map<String, Object> create(@RequestBody Student s) {
+        int rows = jdbcTemplate.update("insert into student(name, age, score) values (?, ?, ?)",
+                s.getName(), s.getAge(), s.getScore());
+        return Map.of("rows", rows, "added", s.getName() == null ? "" : s.getName());
     }
 
-    private void validate(Student student) {
-        if (student.getName() == null || student.getName().isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "姓名不能为空");
-        }
-        if (student.getAge() == null || student.getAge() < 1 || student.getAge() > 150) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "年龄必须在 1-150 之间");
-        }
-        if (student.getScore() == null || student.getScore() < 0 || student.getScore() > 100) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "成绩必须在 0-100 之间");
-        }
+    @PutMapping("/api/students/{id}")
+    public Map<String, Object> update(@PathVariable int id, @RequestBody Student s) {
+        int rows = jdbcTemplate.update("update student set name = ?, age = ?, score = ? where id = ?",
+                s.getName(), s.getAge(), s.getScore(), id);
+        return Map.of("rows", rows);
     }
 
-    public static class Student {
-
-        private Long id;
-        private String name;
-        private Integer age;
-        private Double score;
-
-        public Student() {
-        }
-
-        public Student(Long id, String name, Integer age, Double score) {
-            this.id = id;
-            this.name = name;
-            this.age = age;
-            this.score = score;
-        }
-
-        public Long getId() {
-            return id;
-        }
-
-        public void setId(Long id) {
-            this.id = id;
-        }
-
-        public String getName() {
-            return name;
-        }
-
-        public void setName(String name) {
-            this.name = name;
-        }
-
-        public Integer getAge() {
-            return age;
-        }
-
-        public void setAge(Integer age) {
-            this.age = age;
-        }
-
-        public Double getScore() {
-            return score;
-        }
-
-        public void setScore(Double score) {
-            this.score = score;
-        }
+    @DeleteMapping("/api/students/{id}")
+    public Map<String, Object> delete(@PathVariable int id) {
+        int rows = jdbcTemplate.update("delete from student where id = ?", id);
+        return Map.of("rows", rows);
     }
 }
