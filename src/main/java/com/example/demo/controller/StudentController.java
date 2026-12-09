@@ -24,8 +24,11 @@ public class StudentController {
     public StudentController(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
+/*
 
-    /* ============ 旧页面（Servlet 时代的地址，保留兼容） ============ */
+ ============ 旧页面（Servlet 时代的地址，保留兼容） ============
+
+*/
 
     @GetMapping("/students")
     public List<Map<String, Object>> listLegacy(@RequestParam(required = false) String name) {
@@ -43,8 +46,11 @@ public class StudentController {
                 name, Integer.parseInt(age), Double.parseDouble(score));
         resp.sendRedirect("/students");
     }
+/*
 
-    /* ============ REST API（前端 index.html 用这套） ============ */
+ ============ REST API（前端 index.html 用这套） ============
+
+*/
 
     @GetMapping("/api/students")
     public List<Map<String, Object>> list(@RequestParam(required = false) String name) {
@@ -55,7 +61,7 @@ public class StudentController {
                 "select id, name, age, score from student where name like ? order by id", "%" + name + "%");
     }
 
-    @GetMapping("/api/students/{id}")
+    @GetMapping("/api/students/{id}")//查询
     public Object getOne(@PathVariable int id) {
         List<Map<String, Object>> list = jdbcTemplate.queryForList(
                 "select id, name, age, score from student where id = ?", id);
@@ -65,14 +71,14 @@ public class StudentController {
         return list.get(0);
     }
 
-    @PostMapping("/api/students")
+    @PostMapping("/api/students")//添加
     public Map<String, Object> create(@RequestBody Student s) {
         int rows = jdbcTemplate.update("insert into student(name, age, score) values (?, ?, ?)",
                 s.getName(), s.getAge(), s.getScore());
         return Map.of("rows", rows, "added", s.getName() == null ? "" : s.getName());
     }
 
-    @PutMapping("/api/students/{id}")
+    @PutMapping("/api/students/{id}")//更新
     public Map<String, Object> update(@PathVariable int id, @RequestBody Student s) {
         int rows = jdbcTemplate.update("update student set name = ?, age = ?, score = ? where id = ?",
                 s.getName(), s.getAge(), s.getScore(), id);
