@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -52,14 +53,6 @@ public class StudentController {
 
 */
 
-    @GetMapping("/api/students")
-    public List<Map<String, Object>> list(@RequestParam(required = false) String name) {
-        if (name == null || name.isEmpty()) {
-            return jdbcTemplate.queryForList("select id, name, age, score from student order by id");
-        }
-        return jdbcTemplate.queryForList(
-                "select id, name, age, score from student where name like ? order by id", "%" + name + "%");
-    }
 
     @GetMapping("/api/students/{id}")//查询
     public Object getOne(@PathVariable int id) {
@@ -89,5 +82,29 @@ public class StudentController {
     public Map<String, Object> delete(@PathVariable int id) {
         int rows = jdbcTemplate.update("delete from student where id = ?", id);
         return Map.of("rows", rows);
+    }
+
+    @GetMapping("/api/students")
+    public List<Map<String,Object>> list(
+            @RequestParam(required=false) String name,
+            @RequestParam(required=false) Integer minScore,
+            @RequestParam(required=false) Integer maxScore){//得到了姓名、最小成绩和最大成绩
+        //目标：按照分数段进行筛选
+        StringBuilder sql=new StringBuilder("select name,id,age,score from student where 1=1");//此时就已经能筛选分数85<=score<=95
+        //因为List我们要query获取list ok大概就这样
+        List<Object> args=new ArrayList<>();
+        if (name!=null&&!name.isEmpty()){
+            sql.append(" and name like ?");
+            args.add("%"+name+"%");
+        }
+        if(minScore!=null){
+            sql.append(" and score>?");
+            args.add(minScore);
+        }
+        if(maxScore!=null){
+            sql.append(" and score<?");
+            args.add(maxScore);
+        }
+        return jdbcTemplate.queryForList(sql.toString(),args.toArray());
     }
 }
