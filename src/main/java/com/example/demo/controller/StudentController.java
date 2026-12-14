@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import com.example.demo.Mapper.StudentMapper;
 import com.example.demo.entity.Student;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -21,9 +22,11 @@ import java.util.Map;
 public class StudentController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final StudentMapper studentMapper;
 
-    public StudentController(JdbcTemplate jdbcTemplate) {
+    public StudentController(JdbcTemplate jdbcTemplate, StudentMapper studentMapper) {
         this.jdbcTemplate = jdbcTemplate;
+        this.studentMapper=studentMapper;
     }
 /*
 
@@ -106,5 +109,32 @@ public class StudentController {
             args.add(maxScore);
         }
         return jdbcTemplate.queryForList(sql.toString(),args.toArray());
+    }
+    @GetMapping("api/students/mybatis")
+    public List<Student> listMybatis(){
+        return studentMapper.findAll();
+
+    }
+    @GetMapping("/api/students/mybatis/{id}")
+    public Object getMybatis(@PathVariable int id) {
+        Student s = studentMapper.findById(id);
+        if (s == null) return Map.of("error", "没有这个学生");
+        return s;
+    }
+
+    @PostMapping("/api/students/mybatis")
+    public Map<String, Object> addMybatis(@RequestBody Student s) {
+        return Map.of("rows", studentMapper.insert(s));
+    }
+
+    @PutMapping("/api/students/mybatis/{id}")
+    public Map<String, Object> updateMybatis(@PathVariable int id, @RequestBody Student s) {
+        s.setId(id);
+        return Map.of("rows", studentMapper.update(s));
+    }
+
+    @DeleteMapping("/api/students/mybatis/{id}")
+    public Map<String, Object> delMybatis(@PathVariable int id) {
+        return Map.of("rows", studentMapper.delete(id));
     }
 }

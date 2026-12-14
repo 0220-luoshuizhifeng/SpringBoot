@@ -10,3 +10,4 @@ target/
 Thumbs.db
 git add -A
 git commit -m "feat: 学生模糊查询 + 新增(POST) + PRG 重定向"
+git commit -m "feat: MyBatis 完整增删改查" ; git push
