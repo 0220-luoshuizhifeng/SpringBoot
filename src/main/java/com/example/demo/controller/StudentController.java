@@ -3,6 +3,7 @@ package com.example.demo.controller;
 import com.example.demo.Mapper.StudentMapper;
 import com.example.demo.entity.Student;
 import jakarta.servlet.http.HttpServletResponse;
+import org.apache.ibatis.annotations.Param;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -84,27 +85,14 @@ public class StudentController {
     }
 
     @GetMapping("/api/students")
-    public List<Map<String,Object>> list(
-            @RequestParam(required=false) String name,
-            @RequestParam(required=false) Integer minScore,
-            @RequestParam(required=false) Integer maxScore) {//得到了姓名、最小成绩和最大成绩
-        //目标：按照分数段进行筛选
-        StringBuilder sql = new StringBuilder("select name,id,age,score from student where 1=1");//此时就已经能筛选分数85<=score<=95
-        //因为List我们要query获取list ok大概就这样
-        List<Object> args = new ArrayList<>();
-        if (name != null && !name.isEmpty()) {
-            sql.append(" and name like ?");
-            args.add("%" + name + "%");
-        }
-        if (minScore != null) {
-            sql.append(" and score>?");
-            args.add(minScore);
-        }
-        if (maxScore != null) {
-            sql.append(" and score<?");
-            args.add(maxScore);
-        }
-        return jdbcTemplate.queryForList(sql.toString(), args.toArray());
+    public List<Student> list(@RequestParam(required = false) String name,
+                              @RequestParam(required = false) Integer minScore,
+                              @RequestParam(required = false) Integer maxScore,
+                              @RequestParam(required = false) Integer minAge,
+                              @RequestParam(required = false) Integer maxAge) {
+        return studentMapper.search(name, minScore, maxScore,minAge,maxAge);
     }
+
+
 
 }

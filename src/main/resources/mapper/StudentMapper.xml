@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.demo.Mapper.StudentMapper">
+
+    <select id="search" resultType="com.example.demo.entity.Student">
+        select id, name, age, score from student
+        <where>
+            <if test="name != null and name != ''">
+                and name like concat('%', #{name}, '%')
+            </if>
+            <if test="minScore != null">
+                and score &gt;= #{minScore}
+            </if>
+            <if test="maxScore != null">
+                and score &lt;= #{maxScore}
+            </if>
+            <if test="minAge != null">
+                and age &gt;= #{minAge}
+            </if>
+            <if test="maxAge != null">
+                and age &lt;= #{maxAge}
+            </if>
+        </where>
+        order by id
+    </select>
+</mapper>
