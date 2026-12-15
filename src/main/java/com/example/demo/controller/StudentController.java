@@ -59,31 +59,27 @@ public class StudentController {
 
     @GetMapping("/api/students/{id}")//查询
     public Object getOne(@PathVariable int id) {
-        List<Map<String, Object>> list = jdbcTemplate.queryForList(
-                "select id, name, age, score from student where id = ?", id);
-        if (list.isEmpty()) {
-            return Map.of("error", "没有这个学生");
-        }
-        return list.get(0);
+        Student s=studentMapper.findById(id);
+        if (s==null)return Map.of("error","没有这个学生");
+        return s;
     }
 
     @PostMapping("/api/students")//添加
     public Map<String, Object> create(@RequestBody Student s) {
-        int rows = jdbcTemplate.update("insert into student(name, age, score) values (?, ?, ?)",
-                s.getName(), s.getAge(), s.getScore());
-        return Map.of("rows", rows, "added", s.getName() == null ? "" : s.getName());
+        int rows = studentMapper.insert(s);
+        return Map.of("rows",rows,"added",s.getName()==null ? "" : s.getName());
     }
 
     @PutMapping("/api/students/{id}")//更新
     public Map<String, Object> update(@PathVariable int id, @RequestBody Student s) {
-        int rows = jdbcTemplate.update("update student set name = ?, age = ?, score = ? where id = ?",
-                s.getName(), s.getAge(), s.getScore(), id);
+        s.setId(id);
+        int rows = studentMapper.update(s);
         return Map.of("rows", rows);
     }
 
     @DeleteMapping("/api/students/{id}")
     public Map<String, Object> delete(@PathVariable int id) {
-        int rows = jdbcTemplate.update("delete from student where id = ?", id);
+        int rows = studentMapper.delete(id);
         return Map.of("rows", rows);
     }
 
@@ -91,50 +87,24 @@ public class StudentController {
     public List<Map<String,Object>> list(
             @RequestParam(required=false) String name,
             @RequestParam(required=false) Integer minScore,
-            @RequestParam(required=false) Integer maxScore){//得到了姓名、最小成绩和最大成绩
+            @RequestParam(required=false) Integer maxScore) {//得到了姓名、最小成绩和最大成绩
         //目标：按照分数段进行筛选
-        StringBuilder sql=new StringBuilder("select name,id,age,score from student where 1=1");//此时就已经能筛选分数85<=score<=95
+        StringBuilder sql = new StringBuilder("select name,id,age,score from student where 1=1");//此时就已经能筛选分数85<=score<=95
         //因为List我们要query获取list ok大概就这样
-        List<Object> args=new ArrayList<>();
-        if (name!=null&&!name.isEmpty()){
+        List<Object> args = new ArrayList<>();
+        if (name != null && !name.isEmpty()) {
             sql.append(" and name like ?");
-            args.add("%"+name+"%");
+            args.add("%" + name + "%");
         }
-        if(minScore!=null){
+        if (minScore != null) {
             sql.append(" and score>?");
             args.add(minScore);
         }
-        if(maxScore!=null){
+        if (maxScore != null) {
             sql.append(" and score<?");
             args.add(maxScore);
         }
-        return jdbcTemplate.queryForList(sql.toString(),args.toArray());
-    }
-    @GetMapping("api/students/mybatis")
-    public List<Student> listMybatis(){
-        return studentMapper.findAll();
-
-    }
-    @GetMapping("/api/students/mybatis/{id}")
-    public Object getMybatis(@PathVariable int id) {
-        Student s = studentMapper.findById(id);
-        if (s == null) return Map.of("error", "没有这个学生");
-        return s;
+        return jdbcTemplate.queryForList(sql.toString(), args.toArray());
     }
 
-    @PostMapping("/api/students/mybatis")
-    public Map<String, Object> addMybatis(@RequestBody Student s) {
-        return Map.of("rows", studentMapper.insert(s));
-    }
-
-    @PutMapping("/api/students/mybatis/{id}")
-    public Map<String, Object> updateMybatis(@PathVariable int id, @RequestBody Student s) {
-        s.setId(id);
-        return Map.of("rows", studentMapper.update(s));
-    }
-
-    @DeleteMapping("/api/students/mybatis/{id}")
-    public Map<String, Object> delMybatis(@PathVariable int id) {
-        return Map.of("rows", studentMapper.delete(id));
-    }
 }
