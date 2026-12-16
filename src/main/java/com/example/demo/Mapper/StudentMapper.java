@@ -27,4 +27,5 @@ public interface StudentMapper {
                          @Param("maxScore") Integer maxScore,
                          @Param("minAge") Integer minAge,
                          @Param("maxAge") Integer maxAge);//返回list，三个浏览器直接获取的值
+
 }
