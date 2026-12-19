@@ -2,6 +2,7 @@ package com.example.demo.Mapper;
 
 import com.example.demo.entity.Student;
 import org.apache.ibatis.annotations.*;
+import org.springframework.stereotype.Service;
 
 import java.util.List;
 

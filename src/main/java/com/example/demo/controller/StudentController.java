@@ -2,8 +2,8 @@ package com.example.demo.controller;
 
 import com.example.demo.Mapper.StudentMapper;
 import com.example.demo.entity.Student;
+import com.example.demo.service.StudentService;
 import jakarta.servlet.http.HttpServletResponse;
-import org.apache.ibatis.annotations.Param;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -15,7 +15,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -24,10 +23,12 @@ public class StudentController {
 
     private final JdbcTemplate jdbcTemplate;
     private final StudentMapper studentMapper;
+    private final StudentService studentService;
 
-    public StudentController(JdbcTemplate jdbcTemplate, StudentMapper studentMapper) {
+    public StudentController(JdbcTemplate jdbcTemplate, StudentMapper studentMapper, StudentService studentService) {
         this.jdbcTemplate = jdbcTemplate;
         this.studentMapper=studentMapper;
+        this.studentService = studentService;
     }
 /*
 
@@ -67,8 +68,7 @@ public class StudentController {
 
     @PostMapping("/api/students")//添加
     public Map<String, Object> create(@RequestBody Student s) {
-        int rows = studentMapper.insert(s);
-        return Map.of("rows",rows,"added",s.getName()==null ? "" : s.getName());
+        return Map.of("rows",studentService.add(s));
     }
 
     @PutMapping("/api/students/{id}")//更新
@@ -85,12 +85,12 @@ public class StudentController {
     }
 
     @GetMapping("/api/students")
-    public List<Student> list(@RequestParam(required = false) String name,
-                              @RequestParam(required = false) Integer minScore,
-                              @RequestParam(required = false) Integer maxScore,
-                              @RequestParam(required = false) Integer minAge,
-                              @RequestParam(required = false) Integer maxAge) {
-        return studentMapper.search(name, minScore, maxScore,minAge,maxAge);
+    public List<Student> list(String name,
+                              Integer minScore,
+                              Integer maxScore,
+                              Integer minAge,
+                              Integer maxAge){
+        return studentMapper.search(name,minScore,maxScore,minAge,maxAge);
     }
 
 
